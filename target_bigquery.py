@@ -3,7 +3,7 @@
 import argparse
 import io
 import sys
-import json
+import simplejson as json
 import logging
 import collections
 import threading
@@ -103,7 +103,7 @@ def build_schema(schema):
             continue
 
         schema_name, schema_type, schema_mode, schema_description, schema_fields = define_schema(schema['properties'][key], key)
-        SCHEMA.append(SchemaField(schema_name, schema_type, schema_mode, schema_description, schema_fields))
+        SCHEMA.append(SchemaField(schema_name, schema_type, mode=schema_mode, description=schema_description, fields=schema_fields))
 
     return SCHEMA
 
@@ -228,7 +228,8 @@ def persist_lines_stream(project_id, dataset_id, lines=None, validate_records=Tr
             if validate_records:
                 validate(msg.record, schema)
 
-            errors[msg.stream] = bigquery_client.insert_rows_json(tables[msg.stream], [msg.record])
+            record = json.loads(json.dumps(msg.record, use_decimal=False, default=str))
+            errors[msg.stream] = bigquery_client.insert_rows_json(tables[msg.stream], [record])
             rows[msg.stream] += 1
 
             state = None

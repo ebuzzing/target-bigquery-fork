@@ -16,6 +16,7 @@ setup(name='target-bigquery',
           'google-cloud>=0.34.0',
           'google-cloud-bigquery>=1.9.0',
           'oauth2client',
+          'simplejson>=3.17.0',
       ],
       entry_points='''
           [console_scripts]
