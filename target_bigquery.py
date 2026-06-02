@@ -9,7 +9,7 @@ import collections
 import threading
 import http.client
 import urllib
-import pkg_resources
+from importlib.metadata import version as _pkg_version
 
 from jsonschema import validate
 import singer
@@ -268,7 +268,7 @@ def persist_lines_stream(project_id, dataset_id, lines=None, validate_records=Tr
 
 def collect():
     try:
-        version = pkg_resources.get_distribution('target-bigquery').version
+        version = _pkg_version('target-bigquery')
         conn = http.client.HTTPConnection('collector.singer.io', timeout=10)
         conn.connect()
         params = {
