@@ -107,7 +107,7 @@ def build_schema(schema):
 
     return SCHEMA
 
-def persist_lines_job(project_id, dataset_id, lines=None, truncate=False, validate_records=True):
+def persist_lines_job(project_id, dataset_id, billing_project_id=None, lines=None, truncate=False, validate_records=True):
     state = None
     schemas = {}
     key_properties = {}
@@ -115,6 +115,7 @@ def persist_lines_job(project_id, dataset_id, lines=None, truncate=False, valida
     rows = {}
     errors = {}
 
+    billing_project_id = billing_project_id or project_id
     bigquery_client = bigquery.Client(project=project_id)
 
     # try:
@@ -182,7 +183,7 @@ def persist_lines_job(project_id, dataset_id, lines=None, truncate=False, valida
         rows[table].seek(0)
         logger.info("loading {} to Bigquery.\n".format(table))
         load_job = bigquery_client.load_table_from_file(
-            rows[table], table_ref, job_config=load_config)
+            rows[table], table_ref, job_config=load_config, project=billing_project_id)
         logger.info("loading job {}".format(load_job.job_id))
         logger.info(load_job.result())
 
@@ -303,10 +304,12 @@ def main():
 
     input = io.TextIOWrapper(sys.stdin.buffer, encoding='utf-8')
 
+    billing_project_id = config.get('billing_project_id')
+
     if config.get('stream_data', True):
         state = persist_lines_stream(config['project_id'], config['dataset_id'], input, validate_records=validate_records)
     else:
-        state = persist_lines_job(config['project_id'], config['dataset_id'], input, truncate=truncate, validate_records=validate_records)
+        state = persist_lines_job(config['project_id'], config['dataset_id'], billing_project_id=billing_project_id, lines=input, truncate=truncate, validate_records=validate_records)
 
     emit_state(state)
     logger.debug("Exiting normally")
